@@ -2,6 +2,8 @@ import LibcurlClient from "./transports/libcurl-k/index.mjs";
 const TTL = 15 * 60 * 1000;
 const PARAMS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "fbclid", "gclid", "dclid", "msclkid", "mc_eid", "igshid", "yclid", "_hsenc", "_hsmi", "mkt_tok"]);
 const TRACKERS = ["google-analytics.com", "googletagmanager.com", "googletagservices.com", "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com", "connect.facebook.net", "scorecardresearch.com", "hotjar.com", "mixpanel.com", "segment.io", "amplitude.com", "fullstory.com", "criteo.com", "criteo.net", "taboola.com", "outbrain.com", "adnxs.com", "quantserve.com", "bat.bing.com", "clarity.ms", "ads-twitter.com", "analytics.tiktok.com", "pixel.facebook.com", "branch.io", "optimizely.com", "newrelic.com", "nr-data.net", "moatads.com", "pubmatic.com", "rubiconproject.com", "openx.net", "casalemedia.com"];
+const ADHOSTS = ["adsafeprotected.com", "advertising.com", "amazon-adsystem.com", "smartadserver.com", "2mdn.net", "adform.net", "bidswitch.net", "sharethrough.com", "teads.tv", "yieldmo.com", "media.net", "adsrvr.org", "lijit.com", "sovrn.com", "indexww.com", "tapad.com", "serving-sys.com", "googleads.g.doubleclick.net", "pagead2.googlesyndication.com", "adtechus.com", "exelator.com", "adition.com", "zedo.com", "propellerads.com", "popads.net", "popcash.net", "adsterra.com", "exoclick.com", "juicyads.com", "trafficjunky.net", "mgid.com", "revcontent.com", "bidr.io", "3lift.com", "contextweb.com", "gumgum.com", "triplelift.com", "adcolony.com", "applovin.com", "unityads.unity3d.com", "moatpixel.com", "ads.yahoo.com", "adsymptotic.com", "ad.gt", "smaato.net", "inmobi.com"];
+const ADPATH = /\/(pagead\/(?!js\/adsbygoogle)|api\/stats\/ads|ptracking|get_midroll_info|adserver|ad_frame|ads\/ga-audiences)/i;
 const hostIn = (h, list) => list.some(x => h === x || h.endsWith("." + x));
 const hobj = h => { if (!h) return {}; if (Array.isArray(h)) { const o = {}; for (const [k, v] of h) o[k] = v; return o; } return { ...h }; };
 const flat = h => { const o = {}; for (const [k, v] of Object.entries(h || {})) o[k] = Array.isArray(v) ? v : [String(v)]; return o; };
@@ -99,6 +101,7 @@ prep(remote, headers) {
 const pv = this.o.privacy || {};
 const host = remote.hostname.toLowerCase();
 if (pv.trackers && hostIn(host, TRACKERS)) return null;
+if (pv.ads && (hostIn(host, ADHOSTS) || ADPATH.test(remote.pathname))) return null;
 let url = remote;
 if (pv.params && url.search) {
 let hit = false;

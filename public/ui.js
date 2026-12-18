@@ -75,6 +75,37 @@ const SECTIONS = [
 { k: "kk.allowFailedIntercepts", t: "toggle", label: "Continue when an intercept fails", reload: true },
 { t: "buttons", items: [["Restore default engine settings", () => { for (const k of ["engine", "kk", "cache", "dedupe", "priority", "lowConc"]) settings[k] = clone(DEFAULTS[k]); saveSettings(); toast("Defaults restored. Reloading..."); setTimeout(() => location.reload(), 500); }], ["Open diagnostics", () => { closeSettings(); openInternal(DIAG); }]] }
 ] },
+{ id: "ext", name: "Extensions", items: [
+{ t: "note", text: "Import a userscript (.js or .user.js). Candify reads the // ==UserScript== header for @name, @match, @include, @exclude and @run-at, and supports GM_addStyle, GM_getValue, GM_setValue, GM_deleteValue, GM_log, GM_openInTab and GM_xmlhttpRequest. Scripts run on pages you load after adding them." },
+{ t: "ext" }
+] },
+{ id: "adblock", name: "Ad-Blocker", items: [
+{ k: "adblock", t: "toggle", label: "Block ads on every site", net: true, help: "Refuses ad and ad-tech requests in the network layer, hides ad containers, and on YouTube strips ad data from player responses and skips ads that still start." },
+{ t: "note", text: "Anti-adblock scripts exist and can notice a blocker, so Candify cannot promise it is undetectable. Ad containers are hidden by specific selectors rather than common bait class names, which avoids the simplest detection tricks. YouTube changes its ad delivery often, so ad blocking there can stop working until it is updated. Request blocking needs the KandiKane Net transport. Applies to pages loaded after you change it." }
+] },
+{ id: "privacymode", name: "Privacy Mode", items: [
+{ k: "privacyMode", t: "toggle", label: "Privacy Mode", net: true, help: "Turns on Do Not Track, Global Privacy Control, tracking-parameter stripping and the tracker host blocklist, and inside pages: stops sendBeacon and link pings, hides the referrer and sends none, denies geolocation, hides battery, network and device-list information, and removes WebRTC." },
+{ t: "note", text: "Applies to pages loaded after you change it. Tracker blocking needs the KandiKane Net transport." }
+] },
+{ id: "spoofme", name: "SpoofMe", items: [
+{ k: "spoofMe", t: "toggle", label: "SpoofMe", help: "Presents a different hardware profile to websites and adds small fixed noise to canvas and audio fingerprints. It also removes WebRTC so your network addresses cannot leak." },
+{ k: "spoofProfile", t: "select", label: "Hardware profile", opts: SPOOF_PROFILES.map(p => [p[0], p[1]]), help: "CPU cores, memory, screen size, graphics vendor and renderer, touch support and platform are reported as this machine." },
+{ k: "spoofLang", t: "select", label: "Language reported to sites", opts: [["en-US", "English (US)"], ["en-GB", "English (UK)"], ["de-DE", "Deutsch"], ["fr-FR", "Français"], ["es-ES", "Español"]] },
+{ k: "spoofCanvas", t: "toggle", label: "Canvas and audio fingerprint noise" },
+{ t: "note", text: "Your IP address: websites never see your real IPv4 or IPv6 address through Candify, they see the server that makes the request (Cloudflare for the edge route, the Wisp server for Wisp). A page cannot fake an IP address, so Candify does not pretend to. WebRTC is the one way a page could learn your real address, and SpoofMe and Privacy Mode both remove it. For a different exit address use the SOCKS5 or Tor route under Network. Your browser version string is left as it is because the request headers carry it too and a mismatch is easier to detect than the real value. Applies to pages loaded after you change it." }
+] },
+{ id: "antiexit", name: "AntiExit", items: [
+{ k: "antiExit", t: "toggle", label: "AntiExit: sites cannot open tabs outside Candify", help: "Stops window.open and links or forms that target a new tab or window from leaving Candify." },
+{ k: "antiExitMode", t: "select", label: "When a site tries to open a new tab", opts: [["tab", "Open it as a Candify tab"], ["block", "Block it"]] },
+{ t: "note", text: "Applies to pages loaded after you change it." }
+] },
+{ id: "pagetools", name: "Page tools", items: [
+{ k: "pageTitle", t: "toggle", label: "Show the site's name in the browser tab", live: () => syncChrome(), help: "Off by default: the browser tab always says Candify (or your disguise)." },
+{ k: "unlockPages", t: "toggle", label: "Unlock copy, paste, text selection and right click", help: "Overrides pages that block them." },
+{ k: "blockPerms", t: "toggle", label: "Deny notification, location, camera and microphone permission prompts" },
+{ k: "blockAutoplay", t: "toggle", label: "Block media from playing until you interact with the page" },
+{ t: "note", text: "Applies to pages loaded after you change it." }
+] },
 { id: "shortcuts", name: "Shortcuts", items: [{ t: "shortcuts" }] },
 { id: "about", name: "About", items: [{ t: "about" }] }
 ];
@@ -115,6 +146,7 @@ else if (it.t === "head") pane.append(h("h4", {}, it.label));
 else if (it.t === "note") pane.append(h("p", { class: "note" }, it.text));
 else if (it.t === "link") pane.append(h("button", { class: "btn ghost", onclick: it.go }, it.label));
 else if (it.t === "buttons") pane.append(h("div", { class: "row wrap" }, it.items.map(b => h("button", { class: "btn ghost", onclick: b[1] }, b[0]))));
+else if (it.t === "ext") pane.append(extEditor(again));
 else if (it.t === "disguises") pane.append(disguiseEditor(again));
 else if (it.t === "endpoints") pane.append(endpointEditor(again));
 else if (it.t === "key2") pane.append(keyEditor());
@@ -124,6 +156,21 @@ else if (it.t === "engines") pane.append(engineCards());
 else if (it.t === "shortcuts") pane.append(shortcutTable());
 else if (it.t === "about") pane.append(aboutBox());
 }
+}
+function extEditor(again) {
+const box = h("div", { class: "group" });
+const list = settings.extensions || (settings.extensions = []);
+const name = h("input", { placeholder: "Name (optional)", spellcheck: "false" });
+const code = h("textarea", { rows: "8", placeholder: "Paste userscript code here", spellcheck: "false" });
+const add = (nm, src) => { if (!src.trim()) return toast("Paste or choose some code first"); const m = parseMeta(src); list.push({ id: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name: (nm || m.name || "Extension " + (list.length + 1)).slice(0, 60), code: src, on: true }); saveSettings(); toast("Extension added"); again(); };
+const file = h("input", { type: "file", accept: ".js,.txt", style: "display:none", onchange: async e => { const f = e.target.files[0]; if (!f) return; add(name.value.trim() || f.name.replace(/\.user\.js$|\.js$/i, ""), await f.text()); } });
+box.append(h("h4", {}, "Add an extension"), h("label", {}, "Name", name), h("label", {}, "Code", code), h("div", { class: "row wrap" }, h("button", { class: "btn", onclick: () => add(name.value.trim(), code.value) }, "Add"), h("button", { class: "btn ghost", onclick: () => file.click() }, "Import a file"), file), h("h4", {}, "Installed"));
+if (!list.length) box.append(h("p", { class: "note" }, "No extensions yet."));
+for (const x of list) {
+const m = parseMeta(x.code);
+box.append(h("div", { class: "row wrap" }, h("label", { class: "check" }, h("input", { type: "checkbox", checked: !!x.on, onchange: e => { x.on = e.target.checked; saveSettings(); } }), x.name, h("small", {}, m.match.length ? "Runs on: " + m.match.join(", ") : "Runs on every site")), h("button", { class: "btn ghost", onclick: () => { settings.extensions = list.filter(y => y !== x); saveSettings(); again(); } }, "Remove")));
+}
+return box;
 }
 function capsText() {
 const c = NET.caps;

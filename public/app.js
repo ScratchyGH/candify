@@ -202,7 +202,7 @@ $("#star").classList.toggle("on", bookmarks.some(b => b.url === tab.url));
 $("#reload").classList.toggle("loading", tab.loading);
 $("#progress").classList.toggle("on", tab.loading);
 const cl = cloakInfo();
-document.title = cl ? cl.title : tab.url === NEWTAB ? "Candify" : (tab.title || "Candify") + " - Candify";
+document.title = cl ? cl.title : settings.pageTitle && tab.url !== NEWTAB && !isInternal(tab.url) ? (tab.title || "Candify") + " - Candify" : "Candify";
 }
 function persist() {
 store.set("tabs", { list: tabs.map(t => t.pending || t.url), active: tabs.indexOf(active) });

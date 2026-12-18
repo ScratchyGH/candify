@@ -12,6 +12,7 @@ const DEFAULTS = {
 engine: "auto", searchEngine: "https://duckduckgo.com/?q=%s", bar: true,
 launch: "none", hideTab: false, tabTitle: "", tabIcon: "", cloak: "", blurCloak: false, blurPreset: CLOAKS[0][1], blankOnBlur: false, panic: "", panicUrl: "https://classroom.google.com/", sessionOnly: false, disguises: [],
 dnt: false, gpc: false, stripParams: false, blockTrackers: false,
+extensions: [], adblock: false, privacyMode: false, spoofMe: false, spoofProfile: "intel620", spoofLang: "en-US", spoofCanvas: true, antiExit: true, antiExitMode: "tab", unlockPages: false, blockPerms: true, blockAutoplay: false, pageTitle: false,
 cache: true, dedupe: true, priority: true, lowConc: 6, compression: true, pool: 6, lowBandwidth: "auto", freeze: 0, gpu: false,
 route: "auto", fallback: true, timeout: 15, retries: 1, transport: "kandikane", inner: "libcurl", server: "", endpoints: [], endpoint: "default",
 kk: { allowInvalidJs: true, captureErrors: true, allowFailedIntercepts: true }
@@ -63,4 +64,4 @@ out.push(def);
 for (const u of list) if (!out.includes(u)) out.push(u);
 return out;
 };
-const netOptions = () => ({ server: serverBase(), endpoints: endpointsFor(), key: secret.get().replace(/[^A-Za-z0-9_.~-]/g, ""), route: settings.route, fallback: settings.fallback, inner: settings.inner, pool: +settings.pool || 6, timeout: (+settings.timeout || 15) * 1000, retries: +settings.retries || 0, compression: settings.compression, lowBandwidth: settings.lowBandwidth, privacy: { dnt: settings.dnt, gpc: settings.gpc, params: settings.stripParams, trackers: settings.blockTrackers } });
+const netOptions = () => ({ server: serverBase(), endpoints: endpointsFor(), key: secret.get().replace(/[^A-Za-z0-9_.~-]/g, ""), route: settings.route, fallback: settings.fallback, inner: settings.inner, pool: +settings.pool || 6, timeout: (+settings.timeout || 15) * 1000, retries: +settings.retries || 0, compression: settings.compression, lowBandwidth: settings.lowBandwidth, privacy: { dnt: settings.dnt || settings.privacyMode, gpc: settings.gpc || settings.privacyMode, params: settings.stripParams || settings.privacyMode, trackers: settings.blockTrackers || settings.adblock || settings.privacyMode, ads: settings.adblock } });
