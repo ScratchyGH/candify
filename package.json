@@ -1,0 +1,24 @@
+{
+"name": "candify",
+"version": "1.0.0",
+"description": "Candify, a browser proxy platform powered by the KandiKane engine on Cloudflare Workers",
+"type": "module",
+"scripts": {
+"build": "node scripts/build.mjs",
+"test": "node --test tests/*.test.js",
+"itest": "node tests/integration.mjs",
+"dev": "node scripts/build.mjs && wrangler dev",
+"deploy": "node scripts/build.mjs && wrangler deploy"
+},
+"author": "DeadByte",
+"license": "AGPL-3.0-only",
+"private": true,
+"devDependencies": {
+"@mercuryworkshop/bare-mux": "2.1.9",
+"@mercuryworkshop/epoxy-transport": "3.0.2",
+"@mercuryworkshop/libcurl-transport": "1.5.2",
+"@mercuryworkshop/scramjet": "1.1.0",
+"@titaniumnetwork-dev/ultraviolet": "3.2.10",
+"wrangler": "^4.151.3"
+}
+}
