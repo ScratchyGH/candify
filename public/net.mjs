@@ -121,7 +121,8 @@ if (!r.ok || !status) throw new Error(r.headers.get("x-cdy-error") || "edge " + 
 const h = flat(JSON.parse(r.headers.get("x-cdy-headers") || "{}"));
 const challenge = !!h["x-cdy-challenge"];
 delete h["x-cdy-challenge"];
-return { challenge, res: { body: r.body || new ArrayBuffer(0), headers: h, status: +status, statusText: r.headers.get("x-cdy-text") || "" } };
+const rb = r.body && r.headers.get("x-cdy-gz") === "1" ? r.body.pipeThrough(new DecompressionStream("gzip")) : r.body;
+return { challenge, res: { body: rb || new ArrayBuffer(0), headers: h, status: +status, statusText: r.headers.get("x-cdy-text") || "" } };
 }
 async via(hop, remote, method, body, headers, signal) {
 if (hop.kind === "edge") {
