@@ -50,7 +50,6 @@ const out = { ...cors, "content-type": "application/octet-stream", "cache-contro
 let payload = nobody ? null : r.body;
 if (payload && d.z === "gzip" && r.status !== 206 && SQUEEZE.test(r.headers.get("content-type") || "")) {
 payload = payload.pipeThrough(new CompressionStream("gzip"));
-out["content-encoding"] = "gzip";
 out["x-cdy-gz"] = "1";
 }
 return new Response(payload, { status: 200, headers: out });
