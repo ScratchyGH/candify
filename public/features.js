@@ -25,6 +25,7 @@ const hd = []; r.headers.forEach((v, k) => hd.push(k + ": " + v));
 return { status: r.status, statusText: r.statusText, finalUrl: a, responseHeaders: hd.join("\r\n"), response: body, responseText: typeof body === "string" ? body : "" };
 }
 };
+self.CDYX = CDYX;
 const globRe = g => { if (g === "<all_urls>" || g === "*") return /^https?:\/\//; const m = g.match(/^(\*|https?|file):\/\/(\*|\*\.[^/]+|[^/*]+)(\/.*)?$/); if (m) { const sc = m[1] === "*" ? "https?" : m[1]; let ho = m[2] === "*" ? "[^/]+" : m[2].startsWith("*.") ? "(?:[^/]+\\.)?" + m[2].slice(2).replace(/[.+?^${}()|[\]\\]/g, "\\$&") : m[2].replace(/[.+?^${}()|[\]\\]/g, "\\$&"); const pa = (m[3] || "/*").replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*"); return new RegExp("^" + sc + ":\\/\\/" + ho + pa + "$"); } try { return new RegExp("^" + g.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"); } catch { return null; } };
 function parseMeta(code) {
 const m = code.match(/\/\/\s*==UserScript==([\s\S]*?)\/\/\s*==\/UserScript==/);
