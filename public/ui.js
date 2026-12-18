@@ -210,7 +210,7 @@ try { ws = new WebSocket(wsOf(srv) + "diag/ws"); ws.onopen = () => { s0 = perfor
 });
 testLine(null, "Done", new Date().toLocaleTimeString());
 }
-function pageLoad(url) {
+function pageLoad(url, probe) {
 return new Promise(res => {
 if (!engine) return res({ ms: null, err: "engine not ready" });
 const f = document.createElement("iframe");
@@ -221,7 +221,7 @@ const s = performance.now();
 let fin = false;
 const end = r => { if (fin) return; fin = true; clearTimeout(to); try { f.remove(); } catch { } res(r); };
 const to = setTimeout(() => end({ ms: null, err: "timed out after 30 s" }), 30000);
-f.addEventListener("load", () => { let ok = false; try { ok = engine.owns(f.contentWindow.location.href); } catch { } if (ok) end({ ms: performance.now() - s }); });
+f.addEventListener("load", () => { let ok = false; try { ok = engine.owns(f.contentWindow.location.href); } catch { } if (!ok) return; const ms = performance.now() - s; if (!probe) return end({ ms }); setTimeout(() => { let d = {}; try { const doc = f.contentDocument; d = { title: doc.title || "", len: ((doc.body && doc.body.innerText) || "").length }; } catch (e) { d = { err: String((e && e.message) || e) }; } end({ ms, ...d }); }, 6000); });
 fr.go(url);
 });
 }
@@ -248,6 +248,48 @@ store.set("bench", b);
 diagBuilt = false;
 renderDiag();
 }
+}
+
+const autoLabel = { ok: "Loaded with content", sparse: "Loaded, little content", fail: "Failed" };
+function autoVerdict(r) { if (r.ms == null || r.err) return "fail"; return r.title && r.len >= 200 ? "ok" : "sparse"; }
+async function autoRun(q) {
+const id = q.ids[q.k];
+const all = store.get("auto", {});
+for (const [n, u] of SITES) {
+testLine(null, "Auto-test " + ENGINES[id].name, n + "...");
+const r = await pageLoad(u, true);
+testOut.pop();
+const v = autoVerdict(r);
+(all[n] = all[n] || {})[id] = { v, ms: r.ms == null ? null : Math.round(r.ms), title: (r.title || "").slice(0, 60), len: r.len || 0, err: r.err || "", t: Date.now() };
+store.set("auto", all);
+testLine(v === "ok", ENGINES[id].name + " / " + n, autoLabel[v] + (r.ms != null ? ", load event " + Math.round(r.ms) + " ms, " + (r.len || 0) + " characters of text" : ": " + r.err));
+}
+q.k++;
+if (q.k < q.ids.length) { store.set("autoq", q); toast("Switching engine..."); setTimeout(() => { settings.engine = q.ids[q.k]; saveSettings(); location.reload(); }, 800); return; }
+store.remove ? store.remove("autoq") : store.set("autoq", null);
+settings.engine = q.orig;
+saveSettings();
+toast("Auto-test finished. Restoring engine...");
+setTimeout(() => location.reload(), 1200);
+}
+function startAuto() {
+store.set("auto", {});
+store.set("autoq", { ids: Object.keys(ENGINES), k: 0, orig: settings.engine, tries: 0 });
+settings.engine = Object.keys(ENGINES)[0];
+saveSettings();
+location.reload();
+}
+async function autoResume() {
+const q = store.get("autoq", null);
+if (!q) return;
+q.tries = (q.tries || 0) + 1;
+if (q.tries > 3 * q.ids.length) { store.set("autoq", null); return; }
+store.set("autoq", q);
+if (!engine || engine.id !== q.ids[q.k]) { settings.engine = q.ids[q.k]; saveSettings(); if (q.tries > 1 && !engine) { q.k++; if (q.k >= q.ids.length) { store.set("autoq", null); settings.engine = q.orig; saveSettings(); } else store.set("autoq", q); } setTimeout(() => location.reload(), 400); return; }
+openInternal(DIAG);
+testOut = [];
+await new Promise(r => setTimeout(r, 800));
+await autoRun(q);
 }
 const SITES = [["YouTube", "https://www.youtube.com/"], ["Google", "https://www.google.com/"], ["Reddit", "https://www.reddit.com/"], ["Discord", "https://discord.com/app"], ["GitHub", "https://github.com/"]];
 function statRow(label, id, value) { return h("div", { class: "stat" }, h("span", {}, label), h("b", { id }, value)); }
@@ -293,6 +335,8 @@ page.append(h("h3", {}, "Page load results on this device"), h("table", { class:
 const comp = store.get("compat", {});
 const cmp = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, h("th", {}, "Site"), Object.values(ENGINES).map(e => h("th", {}, e.name)))), h("tbody", {}, SITES.map(([n, u]) => h("tr", {}, h("td", {}, h("button", { class: "btn ghost", onclick: () => makeTab(u) }, "Open " + n)), Object.keys(ENGINES).map(id => h("td", {}, h("select", { onchange: e => { const c = store.get("compat", {}); (c[n] = c[n] || {})[id] = e.target.value; store.set("compat", c); } }, [["", "Not tested"], ["works", "Works"], ["partial", "Partly works"], ["broken", "Broken"]].map(o => h("option", { value: o[0], selected: ((comp[n] || {})[id] || "") === o[0] }, o[1])))))))));
 page.append(h("h3", {}, "Compatibility log"), h("p", { class: "note" }, "You record what you see. Candify makes no compatibility claims it has not tested, and nothing is filled in for you."), cmp);
+const au = store.get("auto", {});
+page.append(h("h3", {}, "Automatic site test"), h("p", { class: "note" }, "Loads each site through each engine in a hidden frame, waits 6 s, then records whether the page loaded and rendered text. This does not prove logins, video or other interaction work."), h("button", { class: "btn", onclick: startAuto }, "Auto-test all engines"), h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, h("th", {}, "Site"), Object.values(ENGINES).map(e => h("th", {}, e.name)))), h("tbody", {}, SITES.map(([n]) => h("tr", {}, h("td", {}, n), Object.keys(ENGINES).map(id => { const r = (au[n] || {})[id]; return h("td", { title: r ? r.title : "" }, r ? autoLabel[r.v] + (r.ms != null ? " (" + r.ms + " ms)" : "") : "Not run"); }))))));
 paintTests();
 renderDiag(true);
 }

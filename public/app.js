@@ -607,4 +607,5 @@ renderBookmarks();
 postSwConfig();
 const st = $("#nt-status");
 st.textContent = engine.name + " ready" + (CDY.errors.length && settings.engine === "auto" && engine.id !== order[0] ? " (fell back from " + ENGINES[order[0]].name + ")" : "");
+autoResume();
 }
