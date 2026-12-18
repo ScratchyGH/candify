@@ -221,7 +221,7 @@ const s = performance.now();
 let fin = false;
 const end = r => { if (fin) return; fin = true; clearTimeout(to); try { f.remove(); } catch { } res(r); };
 const to = setTimeout(() => end({ ms: null, err: "timed out after 30 s" }), 30000);
-f.addEventListener("load", () => { let ok = false; try { ok = engine.owns(f.contentWindow.location.href); } catch { } if (!ok) return; const ms = performance.now() - s; if (!probe) return end({ ms }); setTimeout(() => { let d = {}; try { const doc = f.contentDocument; d = { title: doc.title || "", len: ((doc.body && doc.body.innerText) || "").length }; } catch (e) { d = { err: String((e && e.message) || e) }; } end({ ms, ...d }); }, 6000); });
+f.addEventListener("load", () => { let ok = false; try { ok = engine.owns(f.contentWindow.location.href); } catch { } if (!ok) return; const ms = performance.now() - s; if (!probe) return end({ ms }); setTimeout(() => { let d = {}; try { const doc = f.contentDocument; d = { title: doc.title || "", len: ((doc.body && doc.body.innerText) || "").length, els: doc.getElementsByTagName("*").length }; } catch (e) { d = { err: String((e && e.message) || e) }; } end({ ms, ...d }); }, 6000); });
 fr.go(url);
 });
 }
@@ -251,7 +251,7 @@ renderDiag();
 }
 
 const autoLabel = { ok: "Loaded with content", sparse: "Loaded, little content", fail: "Failed" };
-function autoVerdict(r) { if (r.ms == null || r.err) return "fail"; return r.title && r.len >= 200 ? "ok" : "sparse"; }
+function autoVerdict(r) { if (r.ms == null || r.err) return "fail"; return r.title && (r.len >= 200 || r.els >= 300) ? "ok" : "sparse"; }
 async function autoRun(q) {
 const id = q.ids[q.k];
 const all = store.get("auto", {});
@@ -260,9 +260,9 @@ testLine(null, "Auto-test " + ENGINES[id].name, n + "...");
 const r = await pageLoad(u, true);
 testOut.pop();
 const v = autoVerdict(r);
-(all[n] = all[n] || {})[id] = { v, ms: r.ms == null ? null : Math.round(r.ms), title: (r.title || "").slice(0, 60), len: r.len || 0, err: r.err || "", t: Date.now() };
+(all[n] = all[n] || {})[id] = { v, ms: r.ms == null ? null : Math.round(r.ms), title: (r.title || "").slice(0, 60), len: r.len || 0, els: r.els || 0, err: r.err || "", t: Date.now() };
 store.set("auto", all);
-testLine(v === "ok", ENGINES[id].name + " / " + n, autoLabel[v] + (r.ms != null ? ", load event " + Math.round(r.ms) + " ms, " + (r.len || 0) + " characters of text" : ": " + r.err));
+testLine(v === "ok", ENGINES[id].name + " / " + n, autoLabel[v] + (r.ms != null ? ", load event " + Math.round(r.ms) + " ms, " + (r.len || 0) + " characters of text, " + (r.els || 0) + " elements" : ": " + r.err));
 }
 q.k++;
 if (q.k < q.ids.length) { store.set("autoq", q); toast("Switching engine..."); setTimeout(() => { settings.engine = q.ids[q.k]; saveSettings(); location.reload(); }, 800); return; }
