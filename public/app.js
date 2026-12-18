@@ -12,7 +12,9 @@ const DEFAULT_TILES = [
 { title: "Reddit", url: "https://www.reddit.com/" },
 { title: "Spotify", url: "https://open.spotify.com/" },
 { title: "Twitch", url: "https://www.twitch.tv/" },
-{ title: "Discord", url: "https://discord.com/app" }
+{ title: "Discord", url: "https://discord.com/app" },
+{ title: "Gmail", url: "https://mail.google.com/" },
+{ title: "Create Gmail", url: "https://accounts.google.com/signup/v2/createaccount?service=mail&flowName=GlifWebSignIn&flowEntry=SignUp" }
 ];
 let tiles = store.get("tiles", DEFAULT_TILES);
 let bookmarks = store.get("bookmarks", []);

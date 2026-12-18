@@ -291,7 +291,7 @@ testOut = [];
 await new Promise(r => setTimeout(r, 800));
 await autoRun(q);
 }
-const SITES = [["YouTube", "https://www.youtube.com/"], ["Google", "https://www.google.com/"], ["Reddit", "https://www.reddit.com/"], ["Discord", "https://discord.com/app"], ["GitHub", "https://github.com/"]];
+const SITES = [["YouTube", "https://www.youtube.com/"], ["Google", "https://www.google.com/"], ["Reddit", "https://www.reddit.com/"], ["Discord", "https://discord.com/app"], ["GitHub", "https://github.com/"], ["Gmail", "https://mail.google.com/"], ["Create Gmail", "https://accounts.google.com/signup/v2/createaccount?service=mail&flowName=GlifWebSignIn&flowEntry=SignUp"]];
 function statRow(label, id, value) { return h("div", { class: "stat" }, h("span", {}, label), h("b", { id }, value)); }
 function liveValues() {
 const o = {};
