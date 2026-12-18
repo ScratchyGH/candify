@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: interest-cohort=(), browsing-topics=()
+/*.wasm
+  Content-Type: application/wasm
+/k/sw.js
+  Cache-Control: no-cache
+/s/sw.js
+  Cache-Control: no-cache
+/u/sw.js
+  Cache-Control: no-cache
+/config.js
+  Cache-Control: no-cache
