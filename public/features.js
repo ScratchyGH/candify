@@ -78,10 +78,11 @@ const mk = (f, n) => { nat.set(f, "function " + n + "() { [native code] }"); ret
 const def = (o, k, v) => { try { Object.defineProperty(o, k, { get: mk(() => v, "get " + k), set: undefined, configurable: true, enumerable: true }); } catch { } };
 const fn = (o, k, f) => { try { Object.defineProperty(o, k, { value: mk(f, k), writable: true, configurable: true, enumerable: false }); } catch { } };
 try { Object.defineProperty(w.Function.prototype, "toString", { value: function toString() { return nat.has(this) ? nat.get(this) : ots.call(this); }, writable: true, configurable: true }); nat.set(w.Function.prototype.toString, "function toString() { [native code] }"); } catch { }
-const css = t => { const s = d.createElement("style"); s.textContent = t; (d.head || d.documentElement).append(s); };
 const ready = f => d.readyState === "loading" ? d.addEventListener("DOMContentLoaded", f, { once: true }) : f();
+const css = t => { const go = () => { const s = d.createElement("style"); s.textContent = t; (d.head || d.documentElement).append(s); }; d.head || d.documentElement ? go() : ready(go); };
+const sec = (on, f) => { if (!on) return; try { f(); } catch (e) { try { w.console.error("[Candify]", e && e.message); } catch { } } };
 const N = w.Navigator.prototype;
-if (c.noexit && P) {
+sec(c.noexit && P, () => {
 fn(w, "open", function (u) { if (c.noexit === 1 && u) { try { P.open(String(u), c.href); } catch { } } return null; });
 const hit = e => {
 const a = e.target && e.target.closest ? e.target.closest("a[target],area[target]") : null;
@@ -96,11 +97,11 @@ if (c.noexit === 1 && a.href) P.open(a.href, c.href);
 d.addEventListener("click", hit, true);
 d.addEventListener("auxclick", hit, true);
 d.addEventListener("submit", e => { const f = e.target; if (f && f.target && /^_blank$/i.test(f.target)) f.target = "_self"; }, true);
-}
-if (c.priv || c.spoof) {
+});
+sec(c.priv || c.spoof, () => {
 for (const n of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCSessionDescription"]) def(w, n, undefined);
-}
-if (c.priv) {
+});
+sec(c.priv, () => {
 fn(N, "sendBeacon", () => true);
 def(N, "getBattery", undefined);
 def(N, "connection", undefined);
@@ -111,20 +112,20 @@ try { def(w.HTMLAnchorElement.prototype, "ping", ""); } catch { }
 try { fn(w.Geolocation.prototype, "getCurrentPosition", (ok, err) => { if (err) setTimeout(() => err({ code: 1, message: "User denied Geolocation" }), 0); }); fn(w.Geolocation.prototype, "watchPosition", (ok, err) => { if (err) setTimeout(() => err({ code: 1, message: "User denied Geolocation" }), 0); return 0; }); } catch { }
 try { if (w.MediaDevices) fn(w.MediaDevices.prototype, "enumerateDevices", () => Promise.resolve([])); } catch { }
 ready(() => { const m = d.createElement("meta"); m.name = "referrer"; m.content = "no-referrer"; (d.head || d.documentElement).append(m); });
-}
-if (c.perm) {
+});
+sec(c.perm, () => {
 try { if (w.Notification) { def(w.Notification, "permission", "denied"); fn(w.Notification, "requestPermission", () => Promise.resolve("denied")); } } catch { }
 try { if (w.Permissions) { const q = w.Permissions.prototype.query; fn(w.Permissions.prototype, "query", function (o) { if (o && /^(notifications|push|geolocation|camera|microphone)$/.test(o.name)) return Promise.resolve({ state: "denied", name: o.name, onchange: null, addEventListener() { }, removeEventListener() { } }); return q.apply(this, arguments); }); } } catch { }
-}
-if (c.unlock) {
+});
+sec(c.unlock, () => {
 const stop = e => e.stopImmediatePropagation();
 for (const t of ["copy", "cut", "paste", "contextmenu", "selectstart", "dragstart"]) { w.addEventListener(t, stop, true); d.addEventListener(t, stop, true); }
 css("*:not(input):not(textarea){-webkit-user-select:text!important;user-select:text!important}");
-}
-if (c.noauto) {
+});
+sec(c.noauto, () => {
 try { const op = w.HTMLMediaElement.prototype.play; fn(w.HTMLMediaElement.prototype, "play", function () { if (!(w.navigator.userActivation && w.navigator.userActivation.hasBeenActive)) return Promise.reject(new w.DOMException("play() blocked until the page is interacted with", "NotAllowedError")); return op.apply(this, arguments); }); } catch { }
-}
-if (c.spoof) {
+});
+sec(c.spoof, () => {
 const s = c.spoof;
 def(N, "hardwareConcurrency", s.cores);
 def(N, "deviceMemory", s.mem);
@@ -159,12 +160,12 @@ const done = new WeakSet();
 fn(w.AudioBuffer.prototype, "getChannelData", function () { const r = gc.apply(this, arguments); if (!done.has(r)) { done.add(r); for (let i = 0; i < r.length; i += 997) r[i] += ((Math.imul(i + s.seed, 2654435761) >>> 0) % 7 - 3) * 1e-7; } return r; });
 }
 }
-}
-if (c.ad) {
+});
+sec(c.ad, () => {
 css("ins.adsbygoogle,[id^='google_ads_iframe'],[id^='div-gpt-ad'],iframe[src*='doubleclick.net'],iframe[src*='googlesyndication.com'],iframe[src*='/pagead/'],iframe[id^='aswift_'],[data-ad-slot],[data-ad-client],div[id^='taboola-'],div[class*='taboola'],div[id^='outbrain'],.OUTBRAIN,[data-ad-placeholder],amp-ad,#masthead-ad,ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-statement-banner-renderer,ytd-promoted-sparkles-web-renderer,ytd-promoted-video-renderer,ytd-display-ad-renderer,ytd-player-legacy-desktop-watch-ads-renderer,.ytp-ad-overlay-container,#player-ads,ytd-rich-item-renderer:has(ytd-ad-slot-renderer),#google_image_div{display:none!important}");
 try { if (!w.adsbygoogle) w.adsbygoogle = { loaded: true, push() { } }; } catch { }
-}
-if (c.yt) {
+});
+sec(c.yt, () => {
 const bad = ["adPlacements", "playerAds", "adSlots", "adBreakHeartbeatParams"];
 const strip = o => { if (!o || typeof o !== "object") return o; for (const k of bad) if (k in o) { try { o[k] = Array.isArray(o[k]) ? [] : undefined; } catch { } } if (o.playerResponse) strip(o.playerResponse); if (o.response) strip(o.response); return o; };
 const jp = w.JSON.parse;
@@ -180,8 +181,8 @@ if (b) b.click();
 const v = p.querySelector("video");
 if (v && isFinite(v.duration) && v.duration > 0) { v.muted = true; v.currentTime = Math.max(0, v.duration - 0.1); }
 }, 300);
-}
-if (c.ext.length && P) {
+});
+sec(c.ext.length && P, () => {
 const L = new URL(c.href);
 const loc = { href: c.href, origin: L.origin, protocol: L.protocol, host: L.host, hostname: L.hostname, port: L.port, pathname: L.pathname, search: L.search, hash: L.hash, toString: () => c.href, assign: u => { w.location.href = P.enc(u, c.href); }, replace: u => { w.location.replace(P.enc(u, c.href)); }, reload: () => w.location.reload() };
 const run = x => {
@@ -200,7 +201,7 @@ new w.Function("GM_info", "GM_addStyle", "GM_getValue", "GM_setValue", "GM_delet
 } catch (e) { try { w.console.error("[Candify extension " + x.name + "]", e); } catch { } }
 };
 for (const x of c.ext) x.at === "start" ? run(x) : ready(() => run(x));
-}
+});
 }
 const payloadSrc = "(" + cdyPayload.toString() + ")";
 function cdyInject(w) {
