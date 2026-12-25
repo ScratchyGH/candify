@@ -19,6 +19,6 @@
 "@mercuryworkshop/libcurl-transport": "1.5.2",
 "@mercuryworkshop/scramjet": "1.1.0",
 "@titaniumnetwork-dev/ultraviolet": "3.2.10",
-"wrangler": "^4.151.3"
+"wrangler": "^4.177.0"
 }
 }
